@@ -18,12 +18,12 @@ class Run{
     this.meta=difficulty===2?[0,0,0,0]:profile.ranks.slice();
     this.date=dateKey();this.sector=this.level=1;
     this.score=this.time=this.kills=this.xp=this.ash=this.chain=this.topChain=0;
-    this.charges=5+this.meta[1];this.relics=[];this.skills={};this.used=[];this.cd={};
+    this.charges=startingSP(difficulty);this.relics=[];this.skills={};this.used=[];this.cd={};
     this.p={...center,a:-PI/2,hp:this.maxHP,inv:0,shield:0,rage:0,slow:0};
     this.dead=false;this.cleared=false;this.salves=0;this.bosses=0;
     this.tally={};this.damageLog={};
     this.volley=this.comboTime=this.shoot=this.elapsed=0;
-    this.route=-1;this.rerolls=2;
+    this.route=-1;this.rerolls=2+this.meta[1];
     if(!profile.flown.includes(ship))profile.flown.push(ship);
     record('frames',profile.flown.length,true);
     this.enter();
@@ -176,8 +176,8 @@ class Run{
     this.addScore(value);
     this.xp+=round(xp*(1+.45*this.has('xp')+.5*(this.route===3)));
     while(this.xp>=this.nextXP){
-      this.xp-=this.nextXP;this.level++;this.charges+=2;
-      record('level',this.level,true);sound('level');banner('Level '+pad(this.level),'+2 skill points');
+      this.xp-=this.nextXP;this.level++;this.charges++;
+      record('level',this.level,true);sound('level');banner('Level '+pad(this.level),'+1 skill point');
     }
     if(this.kills%5===0)this.heal(this.rank('leech'));
     if(e.relay&&!this.enemies.some(u=>u.hp>0&&u.relay)){

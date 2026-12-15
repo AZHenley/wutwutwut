@@ -169,6 +169,9 @@ button.selected,.selected{color:var(--gold);background:#302229;border-color:#e9a
 .card p{font-weight:400;font-size:14px}
 .card svg{width:32px;height:32px;color:var(--gold)}
 .card small{margin-top:auto;color:var(--cyan)}
+#starting{font-size:clamp(12px,3.5vw,15px);color:var(--dust);flex-wrap:wrap}
+#starting label{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font:inherit;text-transform:none;letter-spacing:0}
+#starting input{margin:0;width:18px;height:18px;accent-color:var(--cyan)}
 #frames{grid-template-columns:repeat(4,1fr)}
 #frames canvas{max-width:110px;width:100%;align-self:center}
 #frames button{padding:10px;align-items:center}
@@ -210,7 +213,12 @@ button.selected,.selected{color:var(--gold);background:#302229;border-color:#e9a
  .panelhead{padding:4px 13px}
  #content{padding:12px;gap:8px}
  h2{font-size:22px}
- #frames canvas{width:70px}
+ #frames canvas{width:60px}
+ #content:has(#starting){grid-template-columns:1.25fr 1fr;gap:5px 12px;padding-block:7px}
+ #content:has(#starting)>:is(.tabs,#frames,.line:not(#starting),p){grid-column:1/-1}
+ #content:has(#frames) p{font-size:13px;line-height:1.35}
+ #frames button{padding:4px;gap:3px}
+ #starting{font-size:clamp(12px,1.7vw,14px);gap:3px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important}}
 #health i.critical{background:repeating-linear-gradient(90deg,#ff4935 0 9%,#79241d 9% 10%)}

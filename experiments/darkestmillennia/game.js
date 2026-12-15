@@ -143,7 +143,7 @@ function archive(tab=0){
   modal('Archives',()=>{
     const r=profile.records;
     let out=tabs(['Medals '+profile.earned.length+'/'+medals.length,'Bestiary','Run log'],tab,archive);
-    if(tab===0)out+='<p>Each achievement awards 15 Ash.</p><div class="grid">'+medals.map(([name,desc,k,n])=>{
+    if(tab===0)out+='<p>Each medal awards <b>15 Ash</b> and <b>+1 starting SP</b> for future Normal and Nightmare runs.</p><div class="grid">'+medals.map(([name,desc,k,n])=>{
       const done=profile.earned.includes(name);
       return '<div class="entry '+(done?'done':'')+'">'+icon(done?'cup':'lock')+'<div><h4>'+name+'</h4><p>'+desc+'</p><progress value="'+(r[k]||0)+'" max="'+n+'"></progress></div></div>';
     }).join('')+'</div>';
@@ -158,7 +158,7 @@ function archive(tab=0){
   portraits();
 }
 function help(){
-  modal('How to play',()=>'<h3>Break the three machine gods</h3><p>Clear the foundries and all incoming drones. Enter the blue rift to take a relic and choose the next risk. A boss guards every third sector. Defeat the Crown in sector 9 to open endless play.</p><div class="grid"><div class="entry">'+icon('dash')+'<div><h4>Touch</h4><p>Drag anywhere on the left to move. Drag on the right to aim and fire. Tap ability icons while holding both sticks.</p></div></div><div class="entry">'+icon('crit')+'<div><h4>Desktop</h4><p>Move with WASD or arrows. Aim with the mouse and hold to fire. Space dashes, K opens skills and P pauses.</p></div></div></div><p>Hit <b>Skills</b> to spend points or repair. Buy any branch root first. Two paths lead to a final skill. Green crosses heal you. Gold diamonds grant skill points. Dash through danger and watch for red warning lines.</p><p>Runs end on death. Keep Ash, unlocked frames, medals and hangar upgrades. Enable <b>Auto fire</b> in Settings for one-thumb play.</p>'+abilities.map(([k,n,key,cd,desc])=>'<div class="entry">'+icon(k)+'<div><h4>'+n+' · '+key+'</h4><p>'+desc+'</p></div></div>').join(''),run?pause:home);
+  modal('How to play',()=>'<h3>Break the three machine gods</h3><p>Clear the foundries and all incoming drones. Enter the blue rift to take a relic and choose the next risk. A boss guards every third sector. Defeat the Crown in sector 9 to open endless play.</p><div class="grid"><div class="entry">'+icon('dash')+'<div><h4>Touch</h4><p>Drag anywhere on the left to move. Drag on the right to aim and fire. Tap ability icons while holding both sticks.</p></div></div><div class="entry">'+icon('crit')+'<div><h4>Desktop</h4><p>Move with WASD or arrows. Aim with the mouse and hold to fire. Space dashes, K opens skills and P pauses.</p></div></div></div><p>Start with '+baseSP+' skill points (SP). Each medal adds 1 starting SP to future runs outside Daily. Level up for 1 SP. Hit <b>Skills</b> to spend points or repair. Buy any branch root first. Two paths lead to a final skill. Green crosses heal you. Gold diamonds grant skill points. Dash through danger and watch for red warning lines.</p><p>Runs end on death. Keep Ash, unlocked frames, medals and hangar upgrades. Enable <b>Auto fire</b> in Settings for one-thumb play.</p>'+abilities.map(([k,n,key,cd,desc])=>'<div class="entry">'+icon(k)+'<div><h4>'+n+' · '+key+'</h4><p>'+desc+'</p></div></div>').join(''),run?pause:home);
 }
 const difficultyNames=['Normal','Nightmare','Daily'];
 function loadout(ship=0,diff=0){
@@ -172,12 +172,20 @@ function loadout(ship=0,diff=0){
     if(!owned)return out+button('Unlock · '+price+' Ash',()=>{
       profile.ash-=price;profile.ships.push(ship);record('spent',price);save();sound('level');loadout(ship,diff);
     },'red',profile.ash<price);
+    const count=profile.earned.length;
+    out+='<div class="line" id="starting"><b class="cyan">Start with <span id="startSP">'+startingSP(diff)+'</span> SP</b>'+
+      (diff===2?'Same for everyone':count?'<label><input id="medalBonus" type="checkbox" '+(prefs.medalBonus?'checked':'')+'>Medal bonus (+'+count+' SP)</label>':'+1 SP per medal')+'</div>';
     const go=()=>{run=new Run(ship,diff,diff===2?Number(dateKey().replaceAll('-','')):floor(rand()*4294967296));beginSector()};
     return out+button('Launch '+f[0],()=>{
       if(saved)modal('Replace saved run?',()=>'<p>Launching ends the sector '+saved.sector+' run. Your Ash and unlocks stay with you.</p>'+button('Replace and launch',go,'red'),()=>loadout(ship,diff));
       else go();
     },'red');
   },home,true);
+  const bonus=$('medalBonus');
+  if(bonus)bonus.onchange=()=>{
+    prefs.medalBonus=bonus.checked;storage.put('settings',prefs);
+    text('startSP',startingSP(diff));
+  };
   portraits();
 }
 let branch=0,focus=0,undo=[],returnSkills;

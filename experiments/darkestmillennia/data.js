@@ -31,7 +31,7 @@ const ships=[
  ['Oracle','Conduit','Homing arcs, innate critical chance and faster abilities.',95,256,260]
 ];
 const upgrades=[
- ['Reinforce','+6 starting hull per rank.',6],['Scholar','+1 starting skill point per rank.',4],
+ ['Reinforce','+6 starting hull per rank.',6],['Scholar','Each rank adds one relic reroll to every run.',4],
  ['Salvage','+10% Ash from kills per rank.',5],['Recovery','+4 hull after each sector per rank.',5]
 ];
 const acts=['The ossuary','Choir of rust','The black throne'];
@@ -161,15 +161,20 @@ const storage={
   put(key,value){try{localStorage.setItem('millennia.'+key,JSON.stringify(value));return true}catch{return false}}
 };
 const profile=Object.assign({ash:0,ships:[0],ranks:[0,0,0,0],records:{},earned:[],seen:[],flown:[],history:[]},storage.read('pilot',{}));
-const prefs=Object.assign({sound:true,music:true,shake:!matchMedia('(prefers-reduced-motion: reduce)').matches,shader:true,assist:true,auto:false,vibrate:false,numbers:true},storage.read('settings',{}));
+const prefs=Object.assign({sound:true,music:true,shake:!matchMedia('(prefers-reduced-motion: reduce)').matches,shader:true,assist:true,auto:false,medalBonus:true,vibrate:false,numbers:true},storage.read('settings',{}));
 let mode='menu',run=null,saved=storage.read('run',null);
+// Only consult the profile at launch. Medals earned mid-run count next time.
+const baseSP=3;
+function startingSP(difficulty){
+  return baseSP+(difficulty!==2&&prefs.medalBonus?profile.earned.length:0);
+}
 function record(key,value=1,highest=false){
   const r=profile.records;
   r[key]=highest?max(r[key]||0,value):(r[key]||0)+value;
   for(const [title,,stat,target] of medals){
     if(stat!==key||r[key]<target||profile.earned.includes(title))continue;
     profile.earned.push(title);profile.ash+=15;
-    notify('Achievement  /  '+title+'   +15 Ash');sound('medal');
+    notify(title+' · +15 Ash · +1 starting SP');sound('medal');
   }
 }
 function save(){

@@ -1,5 +1,5 @@
 const prefix='millennia:'+self.registration.scope+':';
-const version=prefix+'5c23a376cc27f1';
+const version=prefix+'a0cdab89376cb0';
 const files=[
   "darkestmillennia.html",
   "darkestmillennia/192.png",
