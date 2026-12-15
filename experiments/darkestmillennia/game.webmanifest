@@ -1,0 +1,14 @@
+{
+  "name":"Darkest Millennia",
+  "short_name":"Millennia",
+  "description":"A twin-stick roguelite through the age of the machine gods.",
+  "start_url":"../darkestmillennia.html",
+  "scope":"../darkestmillennia.html",
+  "display":"standalone",
+  "background_color":"#090909",
+  "theme_color":"#0a0909",
+  "icons":[
+    {"src":"192.png","type":"image/png","sizes":"192x192"},
+    {"src":"512.png","type":"image/png","sizes":"512x512"}
+  ]
+}

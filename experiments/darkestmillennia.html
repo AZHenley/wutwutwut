@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0909">
+<meta name="description" content="Break the machine gods in this twin-stick roguelite. A sequel to Darkest Days+.">
+<title>Darkest Millennia</title>
+<link rel="icon" href="darkestmillennia/mark.svg">
+<link rel="apple-touch-icon" href="darkestmillennia/192.png">
+<link rel="manifest" href="darkestmillennia/game.webmanifest">
+<link rel="stylesheet" href="darkestmillennia/ui.css">
+<script defer src="darkestmillennia/data.js"></script>
+<script defer src="darkestmillennia/arena.js"></script>
+<script defer src="darkestmillennia/render.js"></script>
+<script defer src="darkestmillennia/game.js"></script>
+</head>
+<body>
+<div id="cover"></div>
+<canvas id="abyss" hidden></canvas><canvas id="scene" aria-hidden="true"></canvas>
+<main id="menu">
+ <header>
+  <button data-icon="sound" id="sound" aria-label="Sound"></button>
+  <button data-icon="full" id="full" aria-label="Full screen"></button>
+  <button data-icon="gear" id="gear" aria-label="Settings"></button>
+ </header>
+ <section id="main">
+  <div class="eyebrow"><i></i> A Darkest Days sequel</div>
+  <h1><canvas id="title" width="1420" height="638" aria-label="Darkest Millennia">Darkest Millennia</canvas></h1>
+  <nav>
+   <button id="continue" class="red" hidden data-icon="play">Continue</button>
+   <button id="new" class="red" data-icon="play">New run</button>
+   <button id="hangar" data-icon="ship">Hangar</button>
+   <button id="archive" data-icon="cup">Archives</button>
+   <button id="guide" data-icon="book">How to play</button>
+  </nav>
+ </section>
+ <footer><span data-icon="ash"><b id="ash"></b> Ash</span><span data-icon="cup">Best <b id="best"></b></span></footer>
+</main>
+<main id="hud" hidden>
+ <section id="health"><div><label id="frame"></label><b id="hp"></b></div><div class="bar"><i></i></div><div id="xp"><i></i></div><div><small id="level"></small><small id="pts"></small></div></section>
+ <div id="mission"><b id="sector"></b><small id="targets"></small></div>
+ <section id="tools"><button id="skills" data-icon="tree" aria-label="Skill tree"><b id="sp"></b></button><button id="pause" data-icon="pause" aria-label="Pause"></button></section>
+ <div id="boss" hidden><b></b><div class="bar"><i></i></div></div>
+ <div id="banner" role="status"></div>
+ <div id="pads"><div id="move" class="stick"><i></i></div><div id="aim" class="stick"><i></i></div></div>
+ <div id="actions"></div>
+ <div id="tips"></div>
+ <button id="exit" class="red" hidden>Enter rift</button>
+</main>
+<dialog id="panel"><div class="panelhead"><h2 id="heading"></h2><button aria-label="Back" id="close" data-icon="close"></button></div><div id="content"></div></dialog>
+<div id="notice" role="status"></div>
+</body>
+</html>
