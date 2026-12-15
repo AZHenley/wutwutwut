@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0909">
+<meta name="theme-color" content="#05060d">
 <meta name="description" content="Break the machine gods in this twin-stick roguelite. A sequel to Darkest Days+.">
 <title>Darkest Millennia</title>
 <link rel="icon" href="darkestmillennia/mark.svg">
@@ -12,11 +12,11 @@
 <link rel="stylesheet" href="darkestmillennia/ui.css">
 <script defer src="darkestmillennia/data.js"></script>
 <script defer src="darkestmillennia/arena.js"></script>
+<script defer src="darkestmillennia/shaders.js"></script>
 <script defer src="darkestmillennia/render.js"></script>
 <script defer src="darkestmillennia/game.js"></script>
 </head>
 <body>
-<div id="cover"></div>
 <canvas id="abyss" hidden></canvas><canvas id="scene" aria-hidden="true"></canvas>
 <main id="menu">
  <header>
@@ -25,8 +25,7 @@
   <button data-icon="gear" id="gear" aria-label="Settings"></button>
  </header>
  <section id="main">
-  <div class="eyebrow"><i></i> A Darkest Days sequel</div>
-  <h1><canvas id="title" width="1420" height="638" aria-label="Darkest Millennia">Darkest Millennia</canvas></h1>
+  <h1><canvas id="title" width="1420" height="438" aria-label="Darkest Millennia">Darkest Millennia</canvas></h1>
   <nav>
    <button id="continue" class="red" hidden data-icon="play">Continue</button>
    <button id="new" class="red" data-icon="play">New run</button>

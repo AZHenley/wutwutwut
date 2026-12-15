@@ -79,6 +79,7 @@ function modal(title,build,returnTo,wide=false,preserve=false){
   panel.className=wide?'wide':'';
   $('close').hidden=!back;text('heading',title);
   content.innerHTML=build();
+  if(content.querySelector('.bossPic'))drawSigil();
   if(!panel.open)panel.showModal();
   panel.scrollTop=scroll;
 }
@@ -105,10 +106,19 @@ function settings(){
 }
 function home(){
   resetControls();panel.close();mode='menu';run=null;fx.length=0;
-  hud.hidden=true;$('menu').hidden=false;$('cover').hidden=false;
+  hud.hidden=true;$('menu').hidden=false;
   $('continue').hidden=!saved;$('new').classList.toggle('red',!saved);
   text('best',fmt(profile.records.best||0));text('ash',fmt(profile.ash));
   audioButton();
+}
+function drawSigil(){
+  const art=content.querySelector('.bossPic');
+  if(!art||!run)return;
+  const scene=c;c=art.getContext('2d');
+  c.save();c.clearRect(0,0,1100,368);c.translate(550,184);c.rotate(PI/2);
+  for(let i=0;i<5;i++)circle(0,0,146+i*36,null,accents[run.act]+'40',1.5);
+  bossArt(run.act,100,prefs.shake?performance.now()/1000:0,false);
+  c.restore();c=scene;
 }
 function portraits(){
   content.querySelectorAll('canvas').forEach(el=>{
@@ -178,7 +188,7 @@ function snapshot(){
   undo.push({hp:run.p.hp,ranks:{...run.skills},points:run.charges,salves:run.salves});
 }
 function tree(){
-  const g=run,[title,base,nodes]=trees[branch],[id,name,cap,desc]=nodes[focus];
+  const g=run,[,base,nodes]=trees[branch],[id,name,cap,desc]=nodes[focus];
   const rank=g.rank(id),cost=2+g.salves;
   const prereqs=i=>parents[i].filter(k=>!g.rank(nodes[k][0]));
   const missing=prereqs(focus);
@@ -186,26 +196,38 @@ function tree(){
     if(trees.some(t=>g.rank(t[2][7][0])))record('cap');
     g.syncFriends();updateActions();save();returnSkills();
   };
+  const oldFocus=content.contains(document.activeElement)?[...content.querySelectorAll('button')].indexOf(document.activeElement):-1;
   modal('Skill tree',()=>{
-    const intro='<div class="line"><b class="gold">'+g.charges+' SP</b><small>'+g.p.hp+' / '+g.maxHP+' hull</small>'+button('Repair +30 · '+cost+' SP',()=>{snapshot();g.heal(30);g.charges-=cost;g.salves++;tree()},'',g.p.hp>=g.maxHP||cost>g.charges)+'</div>';
+    const intro='<div class="resources"><b>'+g.charges+' SP</b><span>'+g.p.hp+'/'+g.maxHP+' hull</span>'+button('Repair +30 · '+cost+' SP',()=>{snapshot();g.heal(30);g.charges-=cost;g.salves++;tree()},'',g.p.hp>=g.maxHP||cost>g.charges)+'</div>';
     const select=tabs(trees.map(t=>t[0]),branch,i=>{branch=i;focus=0;tree()});
-    const grid='<div id="nodes"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 9V18H24V82H50V91M50 18H76V82H50" vector-effect="non-scaling-stroke"/></svg>'+
+    // The five equal rows share the SVG coordinate system with the links.
+    const links=parents.map((ps,i)=>ps.map(j=>{
+      const x=n=>n===0||n===7?50:n%2?24:76;
+      const y=n=>n===7?90:10+ceil(n/2)*20;
+      const d='M'+x(j)+' '+y(j)+'V'+(y(j)+10)+'H'+x(i)+'V'+y(i);
+      return '<path class="'+(g.rank(nodes[j][0])?'open':'')+'" d="'+d+'" vector-effect="non-scaling-stroke"/>';
+    }).join('')).join('');
+    const grid='<div id="nodes"><svg viewBox="0 0 100 100" aria-hidden="true" preserveAspectRatio="none">'+links+'</svg>'+
     nodes.map(([key,title,limit],i)=>{
       const sym=icons[key]?key:i===7?'ash':i===0?base:i%2?'crit':'wing';
       const locked=!!prereqs(i).length;
-      return button(icon(locked?'lock':sym)+title+'<b>'+g.rank(key)+'/'+limit+'</b>',()=>{focus=i;tree()},(g.rank(key)?'owned ':locked?'locked ':'')+(focus===i?'selected':''));
+      return button(icon(locked?'lock':sym)+'<span>'+title+'</span><b>'+g.rank(key)+'/'+limit+'</b>',()=>{focus=i;tree()},(g.rank(key)?'owned ':locked?'locked ':'')+(focus===i?'selected':''));
     }).join('')+'</div>';
     const ability=abilities.find(a=>a[0]===id);
-    const detail='<div id="detail"><small class="gold">'+title+' / '+(focus===7?'Final skill':'Rank '+rank+' of '+cap)+'</small><h3>'+name+'</h3><p>'+(ability?ability[4]+' ':'')+desc+'</p>'+
-      (missing.length?'<small>Requires '+missing.map(i=>nodes[i][1]).join(' + ')+'</small>':'')+
+    const detail='<div id="detail"><div class="description" aria-live="polite"><div class="line"><h3>'+name+'</h3><small>'+rank+' / '+cap+'</small></div><p>'+(ability?ability[4]+' ':'')+desc+'</p>'+
+      (missing.length?'<small>Requires '+missing.map(i=>nodes[i][1]).join(' + ')+'</small>':'')+'</div>'+
+      '<div class="buttons">'+button('Undo',()=>{const old=undo.pop();g.p.hp=old.hp;g.skills=old.ranks;g.charges=old.points;g.salves=old.salves;tree()},'',!undo.length)+
       button(rank===cap?'Max rank':(rank?'Upgrade':'Unlock')+' · 1 SP',()=>{
         snapshot();const before=g.maxHP;
         g.skills[id]=rank+1;g.charges--;g.p.hp+=g.maxHP-before;sound('level');tree();
-      },'red',!!missing.length||rank>=cap||!g.charges)+
-      '<div class="buttons">'+button('Undo',()=>{const old=undo.pop();g.p.hp=old.hp;g.skills=old.ranks;g.charges=old.points;g.salves=old.salves;tree()},'',!undo.length)+button('Done',leave)+'</div></div>';
+      },'red',!!missing.length||rank>=cap||!g.charges)+button('Done',leave)+'</div></div>';
     return intro+select+'<div id="trees">'+grid+detail+'</div>';
-  },leave,true,true);
+  },leave,true);
   panel.classList.add('talents');
+  panel.scrollTop=0;
+  const buttons=content.querySelectorAll('button');
+  if(oldFocus>=0)buttons[oldFocus]?.focus({preventScroll:true});
+  for(const b of content.querySelectorAll('#nodes button,.tabs button'))b.setAttribute('aria-pressed',b.classList.contains('selected'));
 }
 function stats(){
   const g=run;
@@ -248,7 +270,7 @@ function enterRift(){
   for(const d of run.drops)run.collect(d);
   run.drops=[];
   if(run.sector%9===0&&!run.endless){
-    modal('Crown shattered',()=>'<div class="bossPic" style="--pos:100%"></div><p class="center">The machine gods fall. Bank this victory or risk another cycle against stronger machines.</p>'+stats()+button('Continue endless',()=>{run.endless=true;draft()},'red')+button('Bank victory',()=>{logRun();home()}),null);
+    modal('Crown shattered',()=>'<canvas class="bossPic" width="1100" height="368"></canvas><p class="center">The machine gods fall. Bank this victory or risk another cycle against stronger machines.</p>'+stats()+button('Continue endless',()=>{run.endless=true;draft()},'red')+button('Bank victory',()=>{logRun();home()}),null);
   }else draft();
 }
 function draft(){
@@ -267,10 +289,10 @@ function draft(){
 }
 function beginSector(){
   fx.length=0;shake=impact=wound=0;branch=focus=0;
-  $('menu').hidden=true;hud.hidden=false;$('cover').hidden=true;
+  $('menu').hidden=true;hud.hidden=false;
   updateActions();trackCamera();updateHUD();save();
   if(run.bossRoom){
-    modal('Machine god / 0'+(run.act+1),()=>'<div class="bossPic" style="--pos:'+run.act*50+'%"></div><h3>'+bosses[run.act]+'</h3><p>'+roster[16+run.act][1]+' Destroy the golden relays to break its shield. Attacks intensify below half hull.</p><div class="buttons">'+button('Skills · '+run.charges,()=>skillMenu(beginSector))+button('Engage',launch,'red')+'</div>',null);
+    modal('Machine god / 0'+(run.act+1),()=>'<canvas class="bossPic" width="1100" height="368"></canvas><h3>'+bosses[run.act]+'</h3><p>'+roster[16+run.act][1]+' Destroy the golden relays to break its shield. Attacks intensify below half hull.</p><div class="buttons">'+button('Skills · '+run.charges,()=>skillMenu(beginSector))+button('Engage',launch,'red')+'</div>',null);
   }else launch();
 }
 function launch(){
@@ -440,7 +462,7 @@ $('full').hidden=!document.fullscreenEnabled;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Full screen unavailable')}};
 for(const [id,fn] of Object.entries({new:loadout,hangar,guide:help,archive,gear:settings,continue:()=>{
   run=Object.assign(Object.create(Run.prototype),saved);
-  $('menu').hidden=true;hud.hidden=false;$('cover').hidden=true;
+  $('menu').hidden=true;hud.hidden=false;
   trackCamera();resume();
 }})){
   $(id).onclick=()=>{unlock();sound('click');fn()};
@@ -457,6 +479,7 @@ function loop(now){
     if(mode==='combat')scoreMusic();
     updateHUD();
   }
+  if(mode==='panel'&&run&&prefs.shake)drawSigil();
   // When a menu covers the arena only redraw the still backdrop on demand.
   if(mode!=='panel'||!run||sceneDirty){
     render(run?run.time:now*.001,dt);sceneDirty=false;
@@ -464,7 +487,7 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 wordmark();initGL();fit();home();window.addEventListener('resize',fit);
-bg.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null});
+bg.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;sceneDirty=true});
 bg.addEventListener('webglcontextrestored',()=>{initGL();fit()});
 requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){

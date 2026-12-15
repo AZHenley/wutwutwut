@@ -5,8 +5,8 @@
   "start_url":"../darkestmillennia.html",
   "scope":"../darkestmillennia.html",
   "display":"standalone",
-  "background_color":"#090909",
-  "theme_color":"#0a0909",
+  "background_color":"#05060d",
+  "theme_color":"#05060d",
   "icons":[
     {"src":"192.png","type":"image/png","sizes":"192x192"},
     {"src":"512.png","type":"image/png","sizes":"512x512"}

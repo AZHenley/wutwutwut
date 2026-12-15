@@ -1,18 +1,16 @@
 const prefix='millennia:'+self.registration.scope+':';
-const version=prefix+'26ff841c21e279';
+const version=prefix+'5c23a376cc27f1';
 const files=[
   "darkestmillennia.html",
   "darkestmillennia/192.png",
   "darkestmillennia/512.png",
-  "darkestmillennia/age.webp",
   "darkestmillennia/arena.js",
   "darkestmillennia/data.js",
   "darkestmillennia/game.js",
   "darkestmillennia/game.webmanifest",
-  "darkestmillennia/lords.webp",
   "darkestmillennia/mark.svg",
   "darkestmillennia/render.js",
-  "darkestmillennia/spire.webp",
+  "darkestmillennia/shaders.js",
   "darkestmillennia/ui.css"
 ];
 self.addEventListener('install',event=>{
