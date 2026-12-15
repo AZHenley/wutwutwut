@@ -123,6 +123,13 @@ em{color:var(--ice);font-style:normal}
  .sticks{display:flex!important;justify-content:space-between;padding:0 6vw}
  .pad{position:relative;display:grid;place-items:center;touch-action:none;border:1px solid #3c768e;width:min(30vw,16dvh,155px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#15364a55 32%,#1a425855 33%,transparent 35%),#04111b;box-shadow:inset 0 0 18px #24d8ff15}
  .pad i{width:40%;aspect-ratio:1;background:radial-gradient(#265267,#0e1f2c);border:1px solid var(--ice);border-radius:50%;box-shadow:0 0 10px #31d5ff44}
+ /* Keep the thumb target rectangular and forgiving even at the round corners. */
+ .pad::before{content:"";position:absolute;inset:-24px -28px -32px}
+ .pad i,.pad span{pointer-events:none}
+ .pad,.pad *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+ .pad.engaged{border-color:var(--ice)}
+ #aim.engaged{border-color:#ff7989}
+ #abilities button,#world{position:relative;z-index:1}
  #aim{border-color:#7b383f;background-color:#210e16}
  #aim i{background:radial-gradient(#863340,#350d18);border-color:#ff7989;box-shadow:0 0 12px #ee375344}
  .pad span{position:absolute;top:105%;font-size:12px;color:#b9d0df;white-space:nowrap}
@@ -900,6 +907,15 @@ class Arena {
       return false;
     });
   }
+  // Direct analog steering at display refresh rate. Match the keyboard's
+  // steady speed (acceleration times drag / (1 - drag)) without its coast.
+  steer(x,y,ms){
+    const p=this.hero;
+    const travel=this.speed/10*(.82/.18)*ms*FPS/1000;
+    p.vx=0;p.vy=0;
+    p.x+=x*travel;p.y+=y*travel;
+    bound(p);
+  }
   tick(input){
     const p=this.hero,s=this.s;
     this.time++;
@@ -923,7 +939,7 @@ class Arena {
         this.shot(p,p.a+spread*RAD,this.damage);
       }
     }
-    turn(p,input.aim,22);
+    if(!input.stickAim)turn(p,input.aim,22);
     p.vx+=input.x*this.speed/10;p.vy+=input.y*this.speed/10;
     p.vx*=.82-abs(p.vy*.006);p.vy*=.82-abs(p.vx*.006);
     p.x+=p.vx;p.y+=p.vy;bound(p);
@@ -1079,7 +1095,8 @@ function draw(g){
 
 let game,mode='menu',historyStack=[],branch=0,focusId='Accuracy',last=0,debt=0;
 const input={x:0,y:0,aim:{x:300,y:235},shoot:false,visible:false};
-const keys=new Set(),dirs={move:{x:0,y:0},aim:{x:0,y:0}};
+const keys=new Set(),dirs={move:{},aim:{}};
+let pendingMove=null;
 const audioFiles=[3,4,7,8,9,10,11,12,14,15,17,18,20,21,22,23,24,25,26,27,28,35,36,38];
 let soundOn=true,best=0,audio;
 try{soundOn=localStorage.ddpAudio!=='off';best=Number(localStorage.ddpBest)||0}catch{}
@@ -1155,10 +1172,9 @@ function activate(id){
   game.selected=id;game.use(id,input.aim);
 }
 function clearInput(){
-  keys.clear();input.shoot=false;input.visible=false;
-  for(const id of ['move','aim']){
-    dirs[id]={x:0,y:0};$(id).querySelector('i').style.transform='';
-  }
+  keys.clear();input.shoot=false;input.visible=false;input.stickAim=false;
+  pendingMove=null;
+  for(const id of ['move','aim'])resetStick(id);
   fieldPointer=null;
 }
 function closeDialogs(){for(const d of document.querySelectorAll('dialog[open]'))d.close()}
@@ -1288,42 +1304,70 @@ world.onpointerdown=e=>{
 };
 world.onpointermove=e=>{if(e.pointerId===fieldPointer||e.pointerType==='mouse')moveAim(e)};
 world.onpointerleave=()=>{if(fieldPointer===null)input.visible=false};
-world.onlostpointercapture=e=>{
+world.onpointerup=world.onpointercancel=world.onlostpointercapture=e=>{
   if(e.pointerId===fieldPointer){fieldPointer=null;input.shoot=Boolean(dirs.aim.active)}
 };
 world.oncontextmenu=e=>e.preventDefault();
+
+function resetStick(id){
+  const pad=$(id);
+  dirs[id]={};
+  pad.classList.remove('engaged');
+  pad.querySelector('i').style.transform='';
+}
 for(const id of ['move','aim']){
   const pad=$(id),knob=pad.querySelector('i');
+  pad.oncontextmenu=pad.onselectstart=e=>e.preventDefault();
   function drag(e){
     const d=dirs[id];
     if(e.pointerId!==d.pointer)return;
-    const b=pad.getBoundingClientRect(),r=b.width*.31;
-    const x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,len=hypot(x,y);
-    d.active=len>r*.12;
-    d.x=d.active?x/max(len,r):0;d.y=d.active?y/max(len,r):0;
-    knob.style.transform='translate('+d.x*r+'px,'+d.y*r+'px)';
+    const x=e.clientX-d.cx,y=e.clientY-d.cy,len=hypot(x,y);
+    d.active=len>2;
+    // Full throttle with less thumb travel, retaining fine control near center.
+    const range=id==='move'?d.radius*.75:d.radius;
+    d.x=d.active?x/max(len,range):0;
+    d.y=d.active?y/max(len,range):0;
+    knob.style.transform='translate('+d.x*d.radius+'px,'+d.y*d.radius+'px)';
     if(id==='aim')input.shoot=d.active||fieldPointer!==null;
   }
   pad.onpointerdown=e=>{
     if(mode!=='playing'||dirs[id].pointer!==undefined)return;
-    e.preventDefault();pad.setPointerCapture(e.pointerId);dirs[id].pointer=e.pointerId;drag(e);
+    e.preventDefault();
+    const b=pad.getBoundingClientRect();
+    dirs[id]={pointer:e.pointerId,cx:b.left+b.width/2,cy:b.top+b.height/2,radius:b.width*.31};
+    pad.setPointerCapture(e.pointerId);
+    pad.classList.add('engaged');
+    drag(e);
   };
   pad.onpointermove=drag;
-  pad.onlostpointercapture=e=>{
+  pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
     if(dirs[id].pointer!==e.pointerId)return;
-    dirs[id]={x:0,y:0};knob.style.transform='';
+    // Carry a flick that started and ended between frames through one render.
+    if(id==='move' && e.type==='pointerup' && dirs.move.active && !dirs.move.sampled){
+      pendingMove=dirs.move;
+    }
+    resetStick(id);
     if(id==='aim')input.shoot=fieldPointer!==null;
   };
 }
-function controls(){
-  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
-  input.x=clamp(dirs.move.x+held('d','arrowright')-held('a','arrowleft'),-1,1);
-  input.y=clamp(dirs.move.y+held('s','arrowdown')-held('w','arrowup'),-1,1);
-  const aim=dirs.aim;
+function touchControls(dt){
+  const move=dirs.move.active?dirs.move:pendingMove,aim=dirs.aim;
+  if(move && dt>0){
+    game.steer(move.x,move.y,dt);
+    move.sampled=true;
+  }
+  input.stickAim=Boolean(aim.active);
   if(aim.active){
-    input.aim=offset(game.hero,atan2(aim.y,aim.x),185*hypot(aim.x,aim.y));
+    game.hero.a=atan2(aim.y,aim.x);
+    input.aim=offset(game.hero,game.hero.a,185*hypot(aim.x,aim.y));
     bound(input.aim);input.visible=true;
   }
+}
+function controls(){
+  if(dirs.move.active||pendingMove){input.x=input.y=0;return}
+  const held=(a,b)=>Number(keys.has(a)||keys.has(b));
+  input.x=held('d','arrowright')-held('a','arrowleft');
+  input.y=held('s','arrowdown')-held('w','arrowup');
 }
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||$('guide').open)return;
@@ -1350,15 +1394,24 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 let skyTime=0;
 function animate(now){
-  const dt=min(200,now-last);last=now;
+  const dt=clamp(now-last,0,200);last=now;
   if(mode==='menu' && !$('guide').open && (now-skyTime>40||!skyTime)){titleScene(reduced.matches?0:now/1000);skyTime=now}
   if(mode==='playing'){
-    debt+=dt;
-    if(debt>=40){
-      while(debt>=40){controls();game.tick(input);debt-=40}
-      draw(game);
-      if(game.deathAge>20)end();
+    // Keep enemy, damage and cooldown timing on the original Flash clock.
+    const moving=dirs.move.active||dirs.aim.active||pendingMove;
+    const interval=1000/FPS;
+    let remaining=dt;
+    while(debt+remaining>=interval){
+      const stepMs=interval-debt;
+      if(!game.dead)touchControls(stepMs);
+      controls();game.tick(input);
+      remaining-=stepMs;debt=0;
     }
+    if(!game.dead && remaining>0)touchControls(remaining);
+    debt+=remaining;
+    if(dt>0)pendingMove=null;
+    if(moving||remaining<dt)draw(game);
+    if(game.deathAge>20)end();
   }
   requestAnimationFrame(animate);
 }

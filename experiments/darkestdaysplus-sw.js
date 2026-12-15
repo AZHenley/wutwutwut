@@ -1,5 +1,5 @@
 const prefix='darkestdaysplus:'+self.registration.scope+':';
-const key=prefix+'afe5ff782b5e';
+const key=prefix+'dc6e81d76ef8';
 const files=[
   "darkestdaysplus.html",
   "darkestdaysplus/audio/10.mp3",
@@ -34,7 +34,9 @@ const files=[
   "darkestdaysplus/title.png"
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(key).then(cache => cache.addAll(files)));
+  event.waitUntil(caches.open(key)
+    .then(cache => cache.addAll(files.map(file => new Request(file,{cache:'reload'}))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
