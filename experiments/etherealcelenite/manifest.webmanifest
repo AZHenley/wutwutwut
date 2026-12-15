@@ -1,0 +1,21 @@
+{
+  "name": "Ethereal Celenite",
+  "short_name": "Celenite",
+  "start_url": "../etherealcelenite.html",
+  "display": "standalone",
+  "background_color": "#02050a",
+  "theme_color": "#030811",
+  "icons": [
+    {
+      "src": "icon192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "scope": "../etherealcelenite.html"
+}
