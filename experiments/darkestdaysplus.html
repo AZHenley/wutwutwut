@@ -41,7 +41,8 @@ h1 span{position:absolute;left:77%;bottom:3%;font:normal calc(var(--w)*.195)/1 G
 #best,footer{font:12px monospace;text-transform:uppercase;letter-spacing:.18em;color:#acbac9;position:absolute;white-space:nowrap}
 #best{top:calc(100% + 22px);color:var(--ice)}
 footer{bottom:max(4dvh,env(safe-area-inset-bottom));letter-spacing:.35em}
-#playfield{background:radial-gradient(ellipse,#0a1b26,#010204 90%);touch-action:none}
+#version{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));font:12px monospace;color:#93a9bc;letter-spacing:.05em}
+#playfield{-webkit-touch-callout:none;background:radial-gradient(ellipse,#0a1b26,#010204 90%);touch-action:none}
 body.playing header{display:none}
 .arena{width:min(98vw,calc((100dvh - 166px)/.79),1050px);display:grid;gap:8px;position:relative}
 .bar,.meters,.treehead,.treefoot,.info,#stats,#categories,#branchTabs,#branches,.guideRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -123,13 +124,9 @@ em{color:var(--ice);font-style:normal}
  .sticks{display:flex!important;justify-content:space-between;padding:0 6vw}
  .pad{position:relative;display:grid;place-items:center;touch-action:none;border:1px solid #3c768e;width:min(30vw,16dvh,155px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#15364a55 32%,#1a425855 33%,transparent 35%),#04111b;box-shadow:inset 0 0 18px #24d8ff15}
  .pad i{width:40%;aspect-ratio:1;background:radial-gradient(#265267,#0e1f2c);border:1px solid var(--ice);border-radius:50%;box-shadow:0 0 10px #31d5ff44}
- /* Keep the thumb target rectangular and forgiving even at the round corners. */
- .pad::before{content:"";position:absolute;inset:-24px -28px -32px}
- .pad i,.pad span{pointer-events:none}
- .pad,.pad *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
- .pad.engaged{border-color:var(--ice)}
+ .pad.engaged{border-color:var(--ice);pointer-events:none;opacity:.65;z-index:2}
+ .pad.engaged span{visibility:hidden}
  #aim.engaged{border-color:#ff7989}
- #abilities button,#world{position:relative;z-index:1}
  #aim{border-color:#7b383f;background-color:#210e16}
  #aim i{background:radial-gradient(#863340,#350d18);border-color:#ff7989;box-shadow:0 0 12px #ee375344}
  .pad span{position:absolute;top:105%;font-size:12px;color:#b9d0df;white-space:nowrap}
@@ -205,6 +202,7 @@ em{color:var(--ice);font-style:normal}
   <div id="best"></div>
  </section>
  <footer>Unbounded Games</footer>
+ <small id="version">v0.2</small>
 </main>
 <header>
  <button id="sound" aria-label="Sound" aria-pressed="true"><svg><use href="#volume"/></svg></button>
@@ -233,7 +231,7 @@ em{color:var(--ice);font-style:normal}
 <dialog id="guide">
  <h2>How to Play</h2>
  <p>Spend your <em>10 skill points</em> before entering the spinning portal. Destroy all bases and drones to open the next portal.</p>
- <div class="guideRow"><canvas data-art="Player"></canvas><span class="desktop">Move with <em>WASD</em> or the arrow keys. Aim with the mouse and hold to fire.</span><span class="mobile">Move with the left stick. Drag the right stick to aim and fire, or hold a target on the field.</span></div>
+ <div class="guideRow"><canvas data-art="Player"></canvas><span class="desktop">Move with <em>WASD</em> or the arrow keys. Aim with the mouse and hold to fire.</span><span class="mobile">Drag anywhere on the <em>left half</em> to move. Drag on the <em>right half</em> to aim and fire. Each stick starts under your thumb.</span></div>
  <div class="guideRow"><canvas data-art="CritterBase"></canvas><span>Bases spawn drones until destroyed. Avoid contact with machines and their attacks.</span></div>
  <div class="guideRow"><canvas data-art="SkillPoint"></canvas><span>Earn two points per level. Open Skills <span class="desktop">with K or Enter </span>to upgrade or restore life.</span></div>
  <div class="guideRow"><canvas data-art="LaserIcon"></canvas><span>Unlock active skills in the tree. <span class="desktop">Select with 1–5 and use Space, or press the letter on the icon.</span><span class="mobile">Tap a skill icon to use it in your aim direction.</span></span></div>
@@ -1165,7 +1163,7 @@ function abilities(){
     btn.onclick=()=>{btn.blur();activate(id)};
     el.append(btn);
   }
-  if(!el.children.length)el.innerHTML='<span class="hint desktop">WASD to move · Hold mouse to fire · K for skills</span><span class="hint mobile">Drag both sticks to move and fire</span>';
+  if(!el.children.length)el.innerHTML='<span class="hint desktop">WASD to move · Hold mouse to fire · K for skills</span><span class="hint mobile">Drag anywhere on either side</span>';
 }
 function activate(id){
   if(mode!=='playing'||!game.s[id])return;
@@ -1298,7 +1296,7 @@ function moveAim(e){
   input.visible=true;
 }
 world.onpointerdown=e=>{
-  if(mode!=='playing'||fieldPointer!==null)return;
+  if(e.pointerType==='touch'||mode!=='playing'||fieldPointer!==null)return;
   e.preventDefault();world.setPointerCapture(e.pointerId);fieldPointer=e.pointerId;
   moveAim(e);input.shoot=true;
 };
@@ -1307,18 +1305,37 @@ world.onpointerleave=()=>{if(fieldPointer===null)input.visible=false};
 world.onpointerup=world.onpointercancel=world.onlostpointercapture=e=>{
   if(e.pointerId===fieldPointer){fieldPointer=null;input.shoot=Boolean(dirs.aim.active)}
 };
-world.oncontextmenu=e=>e.preventDefault();
+const playfield=$('playfield');
+playfield.oncontextmenu=playfield.onselectstart=e=>e.preventDefault();
+playfield.onpointerdown=e=>{
+  if(mode!=='playing'||e.target.closest('button'))return;
+  if(e.pointerType!=='touch'&&!e.target.closest('.pad'))return;
+  e.preventDefault();
+  // Pick a side only at touchdown. Capture keeps each thumb on its own stick.
+  const id=e.clientX<innerWidth/2?'move':'aim';
+  if(dirs[id].pointer!==undefined)return;
+  const pad=$(id),b=pad.getBoundingClientRect();
+  const d=dirs[id]={pointer:e.pointerId,cx:e.clientX,cy:e.clientY,
+    homeX:b.left+b.width/2,homeY:b.top+b.height/2,radius:(b.width||110)*.31};
+  pad.setPointerCapture(e.pointerId);
+  pad.classList.add('engaged');
+  positionStick(pad,d);
+};
+
+function positionStick(pad,d){
+  pad.style.transform='translate('+(d.cx-d.homeX)+'px,'+(d.cy-d.homeY)+'px)';
+}
 
 function resetStick(id){
   const pad=$(id);
   dirs[id]={};
   pad.classList.remove('engaged');
+  pad.style.transform='';
   pad.querySelector('i').style.transform='';
 }
 for(const id of ['move','aim']){
   const pad=$(id),knob=pad.querySelector('i');
-  pad.oncontextmenu=pad.onselectstart=e=>e.preventDefault();
-  function drag(e){
+  pad.onpointermove=e=>{
     const d=dirs[id];
     if(e.pointerId!==d.pointer)return;
     const x=e.clientX-d.cx,y=e.clientY-d.cy,len=hypot(x,y);
@@ -1327,19 +1344,15 @@ for(const id of ['move','aim']){
     const range=id==='move'?d.radius*.75:d.radius;
     d.x=d.active?x/max(len,range):0;
     d.y=d.active?y/max(len,range):0;
-    knob.style.transform='translate('+d.x*d.radius+'px,'+d.y*d.radius+'px)';
+    // Let the base follow long swipes so reversing takes only a short drag.
+    if(len>range){
+      d.cx=e.clientX-d.x*range;
+      d.cy=e.clientY-d.y*range;
+      positionStick(pad,d);
+    }
+    knob.style.transform='translate('+d.x*range+'px,'+d.y*range+'px)';
     if(id==='aim')input.shoot=d.active||fieldPointer!==null;
-  }
-  pad.onpointerdown=e=>{
-    if(mode!=='playing'||dirs[id].pointer!==undefined)return;
-    e.preventDefault();
-    const b=pad.getBoundingClientRect();
-    dirs[id]={pointer:e.pointerId,cx:b.left+b.width/2,cy:b.top+b.height/2,radius:b.width*.31};
-    pad.setPointerCapture(e.pointerId);
-    pad.classList.add('engaged');
-    drag(e);
   };
-  pad.onpointermove=drag;
   pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{
     if(dirs[id].pointer!==e.pointerId)return;
     // Carry a flick that started and ended between frames through one render.

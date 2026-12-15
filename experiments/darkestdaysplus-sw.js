@@ -1,5 +1,5 @@
 const prefix='darkestdaysplus:'+self.registration.scope+':';
-const key=prefix+'dc6e81d76ef8';
+const key=prefix+'86763c0afddd';
 const files=[
   "darkestdaysplus.html",
   "darkestdaysplus/audio/10.mp3",
