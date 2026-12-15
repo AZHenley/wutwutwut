@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e2d">
+<meta name="description" content="A celestial falling-block puzzle. Align the crystals, chain cascades and call down a Starfall.">
+<title>Astral Celenite</title>
+<link rel="icon" href="astralcelenite/icon.svg">
+<link rel="apple-touch-icon" href="astralcelenite/icon192.png">
+<link rel="manifest" href="astralcelenite/manifest.webmanifest">
+<link rel="stylesheet" href="astralcelenite/style.css">
+<script defer src="astralcelenite/engine.js"></script>
+<script defer src="astralcelenite/game.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/></symbol>
+<symbol id="settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M10 2h4l.6 2.6 2.1.9 2.4-1.2 2.6 3-1.5 2.1.6 2.2 2.2 1.3-1 3.7-2.7-.1-1.5 1.7.3 2.6-3.6 1.4-1.6-2H11l-1.6 2-3.6-1.4.3-2.6-1.5-1.7-2.6.1-1-3.7 2.2-1.3.6-2.2-1.5-2.1 2.6-3 2.4 1.2 2.1-.9Z"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0Q13 10 23 12Q13 13 12 24Q11 13 1 12Q11 11 12 0M20 0l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3L21 12 5 21Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M7.5 5V19M16.5 5V19"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4M12 4L4 12 12 20"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M21 10A9 9 0 1 0 19 18M21 4V10H15"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6 3H18V9Q18 15 12 16Q6 15 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V21M7 21H17"/></symbol>
+<symbol id="daily" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3V7M16 3V7M3 10H21M12 12L13 15 16 16 13 17 12 20 11 17 8 16 11 15Z"/></symbol>
+<symbol id="zen" viewBox="0 0 24 24"><path d="M12 20Q3 13 12 3Q21 13 12 20ZM12 20Q3 20 2 9L8 11M12 20Q21 20 22 9L16 11"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></symbol>
+<symbol id="closeIcon" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></symbol>
+</svg>
+<div id="land"></div><canvas id="sky" aria-hidden="true"></canvas>
+<main id="menu">
+ <header>
+  <button id="records" aria-label="High scores"><svg><use href="#cup"/></svg><span>Best score<b id="best">0</b></span></button>
+  <button class="round" id="audio" aria-label="Sound"><svg><use href="#sound"/></svg></button>
+  <button class="round" id="options" aria-label="Settings"><svg><use href="#settings"/></svg></button>
+ </header>
+ <div class="title">
+  <div class="seal"><img src="astralcelenite/icon.svg" alt=""></div>
+  <h1><img src="astralcelenite/wordmark.svg" alt="Astral Celenite"></h1>
+  <div class="links">
+   <button id="start" class="primary"><svg><use href="#play"/></svg>Play</button>
+   <div class="modes">
+    <button id="dailyRun"><svg><use href="#daily"/></svg>Daily Run</button>
+    <i></i>
+    <button id="zenMode"><svg><use href="#zen"/></svg>Zen Mode</button>
+   </div>
+   <button id="help"><svg><use href="#book"/></svg>How to play</button>
+  </div>
+ </div>
+</main>
+<main id="playfield" hidden>
+ <section id="stage">
+  <div class="stats">
+   <div class="points"><small>Score</small><strong id="score">0</strong></div>
+   <div id="progress"><small id="modeName">Level</small><b id="level">01</b><div><i></i></div></div>
+   <div class="queue"><small>Next</small><canvas id="next" width="192" height="84" aria-label="Upcoming pieces"></canvas></div>
+   <button id="hold" class="round" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+  </div>
+  <div class="board">
+   <canvas id="field" width="1120" height="1200" aria-label="Puzzle board. Drag to move, tap to rotate, swipe down to drop."></canvas>
+   <div id="toast" role="status"></div>
+   <div id="warning" hidden></div>
+  </div>
+  <div class="meters">
+   <div class="sweep"><div><small>Sweep</small><b id="timer"></b></div><div class="rail"><i></i></div></div>
+   <button id="power"><i></i><svg><use href="#star"/></svg><span>Starfall</span><b></b></button>
+  </div>
+  <div class="controls">
+   <button data-act="left" aria-label="Move left"><svg><use href="#left"/></svg></button>
+   <button data-act="right" aria-label="Move right"><svg class="right"><use href="#left"/></svg></button>
+   <button data-act="rotate" aria-label="Rotate"><svg><use href="#rotate"/></svg></button>
+   <button data-act="drop" aria-label="Drop"><svg class="down"><use href="#left"/></svg></button>
+  </div>
+  <div class="keys">← → Move　 ↑ Rotate　 ↓ Drop　 F Starfall　 P Pause</div>
+ </section>
+</main>
+<dialog id="panel" aria-labelledby="heading">
+ <button id="close" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+ <div class="decoration">✦</div>
+ <h2 id="heading"></h2><div id="content"></div>
+</dialog>
+</body>
+</html>

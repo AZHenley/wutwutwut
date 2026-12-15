@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs>
+ <radialGradient id="light"><stop stop-color="#72fbff" stop-opacity=".85"/><stop offset=".44" stop-color="#456efe" stop-opacity=".32"/><stop offset="1" stop-color="#1523ed" stop-opacity="0"/></radialGradient>
+ <linearGradient id="a" x2=".45" y2="1"><stop stop-color="#fff"/><stop offset=".26" stop-color="#78fbff"/><stop offset=".54" stop-color="#28a9f5"/><stop offset="1" stop-color="#bcaaff"/></linearGradient>
+ <linearGradient id="b" x2=".2" y2="1"><stop stop-color="#66eaff"/><stop offset=".4" stop-color="#3b52c9"/><stop offset=".75" stop-color="#b16bfa"/><stop offset="1" stop-color="#ffefff"/></linearGradient>
+</defs>
+<circle cx="100" cy="100" r="100" fill="url(#light)"/>
+<g fill="none" stroke="#f7d594">
+<circle cx="100" cy="100" r="66" opacity=".85"/>
+<circle cx="100" cy="100" r="61" stroke-dasharray="1 5"/>
+<path d="M22 100 100 22 178 100 100 178Z" opacity=".6"/>
+<ellipse cx="100" cy="100" rx="95" ry="35" transform="rotate(-26 100 100)"/>
+</g>
+<path fill="#fff5c4" d="m100 0 4 14-4 6-4-6zM100 200l-4-14 4-6 4 6zM13 89l2 9 10 2-10 2-2 9-2-9-10-2 10-2zM187 89l2 9 10 2-10 2-2 9-2-9-10-2 10-2zM49 34l2 10 10 2-10 2-2 10-2-10-10-2 10-2zM151 142l2 10 10 2-10 2-2 10-2-10-10-2 10-2z"/>
+<path fill="url(#a)" d="M100 20 139 100 100 180 61 100Z"/>
+<path fill="url(#b)" d="M100 20 139 100 100 180 113 100Z"/>
+<path fill="#efffff" d="M100 20 61 100 88 85Z"/>
+<path fill="#5f7ef9" d="M61 100 87 113 100 180Z"/>
+<path fill="#ffe7ff" d="M100 180 139 100 113 114Z"/>
+<path fill="#667bfe" d="M100 20 113 85 139 100Z"/>
+<path fill="none" stroke="#fff2be" stroke-width="2" d="M100 20 139 100 100 180 61 100Z"/>
+<path fill="#fff" d="M100 44Q102 96 154 100Q102 104 100 156Q98 104 46 100Q98 96 100 44"/>
+</svg>

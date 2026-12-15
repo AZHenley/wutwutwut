@@ -1,0 +1,14 @@
+{
+  "name":"Astral Celenite",
+  "short_name":"Astral",
+  "description":"Match crystals, chain cascades and light up the sky.",
+  "start_url":"../astralcelenite.html",
+  "scope":"../astralcelenite.html",
+  "theme_color":"#070e2d",
+  "background_color":"#070e2d",
+  "display":"standalone",
+  "icons":[
+    {"src":"icon192.png","type":"image/png","sizes":"192x192"},
+    {"src":"icon512.png","type":"image/png","sizes":"512x512"}
+  ]
+}
