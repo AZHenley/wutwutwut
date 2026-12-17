@@ -141,22 +141,35 @@ const input={x:0,y:0,aim:{x:300,y:235},shoot:false,visible:false};
 const keys=new Set(),dirs={move:{},aim:{}};
 const stickIds=Object.keys(dirs);
 let pendingMove=null;
-const audioFiles=[3,4,7,8,9,10,11,12,14,15,17,18,20,21,22,23,24,25,26,27,28,35,36,38];
 let soundOn=true,audio;
 try{soundOn=localStorage.ddprAudio!=='off'}catch{}
-const buffers={},played={};
+const buffers={},played={},pending=new Set();
 function unlock(){
   if(!soundOn||!window.AudioContext)return;
-  if(!audio){
+  if(!audio||audio.state==='closed'){
     audio=new AudioContext();
-    for(const n of audioFiles)fetch('darkestdaysplus/audio/'+n+'.mp3')
-      .then(r=>r.arrayBuffer()).then(buf=>audio.decodeAudioData(buf))
-      .then(b=>buffers[n]=b).catch(()=>{});
+    for(const n of Object.keys(played))delete played[n];
+    // Decode only once. A first tap can request a sound before it is ready.
+    for(const [id,encoded] of Object.entries(soundBank)){
+      if(buffers[id])continue;
+      const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+      audio.decodeAudioData(bytes.buffer).then(buffer=>{
+        buffers[id]=buffer;
+        if(pending.delete(+id))sound(+id);
+      }).catch(error=>console.warn('Could not decode sound',id,error));
+    }
   }
-  audio.resume().catch(()=>{});
+  if(audio.state!=='running')audio.resume().catch(error=>console.warn('Could not resume audio',error));
 }
+function recoverAudio(){
+  if(audio&&audio.state!=='running'&&soundOn)unlock();
+}
+document.addEventListener('pointerdown',recoverAudio,true);
+document.addEventListener('keydown',recoverAudio,true);
 function sound(n){
-  if(!soundOn || !buffers[n] || played[n]>audio.currentTime-.07)return;
+  if(!soundOn||!audio)return;
+  if(!buffers[n]){pending.add(n);return}
+  if(played[n]>audio.currentTime-.07)return;
   const source=audio.createBufferSource(),volume=audio.createGain();
   source.buffer=buffers[n];volume.gain.value=[3,10,11,12].includes(n) ? .23 : .49;
   source.connect(volume).connect(audio.destination);source.start();played[n]=audio.currentTime;
@@ -170,7 +183,7 @@ function toggleAudio(){
   soundOn=!soundOn;
   try{localStorage.ddprAudio=soundOn?'on':'off'}catch{}
   audioLabel();
-  if(soundOn){unlock();sound(4)}else audio?.suspend();
+  if(soundOn){unlock();sound(4)}else{pending.clear();audio?.suspend()}
 }
 $('sound').onclick=document.querySelector('.toggleAudio').onclick=toggleAudio;
 audioLabel();
@@ -232,7 +245,7 @@ function clearInput(){
 function closeDialogs(){for(const d of document.querySelectorAll('dialog[open]'))d.close()}
 function start(continuing=false){
   if(!sprites.naturalWidth)return;
-  unlock();dismissNotice();resetCode();
+  dismissNotice();resetCode();
   game=continuing?restoreRun(savedRun):new Arena(sound);
   if(!continuing&&bonusPoints){
     game.points+=bonusPoints;
