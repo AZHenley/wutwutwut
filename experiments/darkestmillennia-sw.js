@@ -1,17 +1,42 @@
 const prefix='millennia:'+self.registration.scope+':';
-const version=prefix+'a0cdab89376cb0';
+const version=prefix+'dc26ef827de1c3';
 const files=[
   "darkestmillennia.html",
-  "darkestmillennia/192.png",
-  "darkestmillennia/512.png",
+  "darkestmillennia/achievements.js",
   "darkestmillennia/arena.js",
-  "darkestmillennia/data.js",
+  "darkestmillennia/campaign.js",
   "darkestmillennia/game.js",
   "darkestmillennia/game.webmanifest",
-  "darkestmillennia/mark.svg",
-  "darkestmillennia/render.js",
-  "darkestmillennia/shaders.js",
-  "darkestmillennia/ui.css"
+  "darkestmillennia/ui.css",
+  "darkestdaysplus/audio/10.mp3",
+  "darkestdaysplus/audio/11.mp3",
+  "darkestdaysplus/audio/12.mp3",
+  "darkestdaysplus/audio/14.mp3",
+  "darkestdaysplus/audio/15.mp3",
+  "darkestdaysplus/audio/17.mp3",
+  "darkestdaysplus/audio/18.mp3",
+  "darkestdaysplus/audio/20.mp3",
+  "darkestdaysplus/audio/21.mp3",
+  "darkestdaysplus/audio/22.mp3",
+  "darkestdaysplus/audio/23.mp3",
+  "darkestdaysplus/audio/24.mp3",
+  "darkestdaysplus/audio/25.mp3",
+  "darkestdaysplus/audio/26.mp3",
+  "darkestdaysplus/audio/27.mp3",
+  "darkestdaysplus/audio/28.mp3",
+  "darkestdaysplus/audio/3.mp3",
+  "darkestdaysplus/audio/35.mp3",
+  "darkestdaysplus/audio/36.mp3",
+  "darkestdaysplus/audio/38.mp3",
+  "darkestdaysplus/audio/4.mp3",
+  "darkestdaysplus/audio/7.mp3",
+  "darkestdaysplus/audio/8.mp3",
+  "darkestdaysplus/audio/9.mp3",
+  "darkestdaysplus/icon.svg",
+  "darkestdaysplus/icon192.png",
+  "darkestdaysplus/icon512.png",
+  "darkestdaysplus/sprites.png",
+  "darkestdaysplus/title.png"
 ];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version)

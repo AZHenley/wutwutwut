@@ -2,52 +2,126 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#05060d">
-<meta name="description" content="Break the machine gods in this twin-stick roguelite. A sequel to Darkest Days+.">
-<title>Darkest Millennia</title>
-<link rel="icon" href="darkestmillennia/mark.svg">
-<link rel="apple-touch-icon" href="darkestmillennia/192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020406">
+<title>Darkest Days+ · Roguelike</title>
+<meta name="description" content="Darkest Days+ Roguelike. Unlock permanent skill points and continue your run. Survive the machine swarms, build your skill tree, and face the Omega Core.">
+<!-- Native web edition. Reference builds: DarkestDaysPlus.swf, DDPB.swf and ddplus.as.
+     Original artwork and audio from the Flash project. Original Flash credit: Joseph Lormand. -->
 <link rel="manifest" href="darkestmillennia/game.webmanifest">
+<link rel="icon" href="darkestdaysplus/icon.svg">
+<link rel="apple-touch-icon" href="darkestdaysplus/icon192.png">
 <link rel="stylesheet" href="darkestmillennia/ui.css">
-<script defer src="darkestmillennia/data.js"></script>
+<script defer src="darkestmillennia/achievements.js"></script>
 <script defer src="darkestmillennia/arena.js"></script>
-<script defer src="darkestmillennia/shaders.js"></script>
-<script defer src="darkestmillennia/render.js"></script>
+<script defer src="darkestmillennia/campaign.js"></script>
 <script defer src="darkestmillennia/game.js"></script>
 </head>
 <body>
-<canvas id="abyss" hidden></canvas><canvas id="scene" aria-hidden="true"></canvas>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+ <symbol id="medal" viewBox="0 0 24 24"><circle cx="12" cy="15" r="6"/><path d="M9 10 4 2h6l3 5m2 3 5-8h-5l-4 7M12 13v4m-2-2h4"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+</svg>
 <main id="menu">
- <header>
-  <button data-icon="sound" id="sound" aria-label="Sound"></button>
-  <button data-icon="full" id="full" aria-label="Full screen"></button>
-  <button data-icon="gear" id="gear" aria-label="Settings"></button>
- </header>
- <section id="main">
-  <h1><canvas id="title" width="1420" height="438" aria-label="Darkest Millennia">Darkest Millennia</canvas></h1>
+ <canvas id="space" aria-hidden="true"></canvas>
+ <section class="intro">
+  <h1><img src="darkestdaysplus/title.png" alt="Darkest Days"><span>+</span></h1>
+  <div class="divider"><button id="shipButton" aria-label="Player ship"><canvas id="ship" width="144" height="76"></canvas></button>Roguelike</div>
   <nav>
-   <button id="continue" class="red" hidden data-icon="play">Continue</button>
-   <button id="new" class="red" data-icon="play">New run</button>
-   <button id="hangar" data-icon="ship">Hangar</button>
-   <button id="archive" data-icon="cup">Archives</button>
-   <button id="guide" data-icon="book">How to play</button>
+   <button id="continue" class="primary" hidden disabled><svg><use href="#play"/></svg><span>Continue<small id="saveLabel"></small></span></button>
+   <button class="primary" id="start" disabled><svg><use href="#play"/></svg><span>New Run</span><span class="startAmount"><small id="startBonus"></small><small id="bonusInfo" hidden></small></span></button>
+   <button id="achievements" disabled><svg><use href="#medal"/></svg>Achievements <small id="medalTotal"></small></button>
+   <button id="help">How to Play</button>
   </nav>
+  <div id="best"></div>
  </section>
- <footer><span data-icon="ash"><b id="ash"></b> Ash</span><span data-icon="cup">Best <b id="best"></b></span></footer>
+ <footer>Unbounded Games</footer>
+
 </main>
-<main id="hud" hidden>
- <section id="health"><div><label id="frame"></label><b id="hp"></b></div><div class="bar"><i></i></div><div id="xp"><i></i></div><div><small id="level"></small><small id="pts"></small></div></section>
- <div id="mission"><b id="sector"></b><small id="targets"></small></div>
- <section id="tools"><button id="skills" data-icon="tree" aria-label="Skill tree"><b id="sp"></b></button><button id="pause" data-icon="pause" aria-label="Pause"></button></section>
- <div id="boss" hidden><b></b><div class="bar"><i></i></div></div>
- <div id="banner" role="status"></div>
- <div id="pads"><div id="move" class="stick"><i></i></div><div id="aim" class="stick"><i></i></div></div>
- <div id="actions"></div>
- <div id="tips"></div>
- <button id="exit" class="red" hidden>Enter rift</button>
+<header>
+ <button id="sound" aria-label="Sound" aria-pressed="true"><svg><use href="#volume"/></svg></button>
+ <button id="full" aria-label="Full screen" hidden><svg><use href="#expand"/></svg></button>
+</header>
+<main id="playfield" hidden>
+ <section class="arena">
+  <div class="bar">
+   <button id="skills"><canvas id="point" width="54" height="54"></canvas>Skills <b id="points"></b></button>
+   <div class="counter">Stage <b id="stage"></b></div>
+   <div class="counter">Score <b id="score"></b></div>
+   <button id="pauseButton" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+  </div>
+  <canvas id="world" width="1500" height="1185" aria-label="Arena"></canvas>
+  <div class="meters">
+   <div>Life <b id="life"></b><div><i></i></div></div>
+   <div>Lv <b id="lv"></b> · XP <b id="xp"></b><div><i></i></div></div>
+  </div>
+  <div id="abilities"></div>
+  <div class="sticks">
+    <div id="move" class="pad"><i></i><span>Move</span></div>
+    <div id="aim" class="pad"><i></i><span>Aim &amp; fire</span></div>
+  </div>
+ </section>
 </main>
-<dialog id="panel"><div class="panelhead"><h2 id="heading"></h2><button aria-label="Back" id="close" data-icon="close"></button></div><div id="content"></div></dialog>
 <div id="notice" role="status"></div>
+<div id="warning" role="alert" hidden>Browser storage unavailable. Progress may be lost when you leave.</div>
+<dialog id="replace" aria-labelledby="replaceTitle">
+ <h2 id="replaceTitle">Replace saved run?</h2>
+ <p id="confirmText"></p>
+ <div class="treefoot"><button id="keep">Cancel</button><button class="primary" id="replaceRun">New Run</button></div>
+</dialog>
+<dialog id="medals" aria-labelledby="medalHeading">
+ <div class="medalHead">
+  <div class="treehead"><h2 id="medalHeading">Achievements</h2><button aria-label="Close achievements" id="closeMedals"><svg><use href="#close"/></svg></button></div>
+  <div class="totals"><span id="medalCount"></span><strong id="permanent"></strong></div>
+  <progress id="allProgress" aria-label="Achievement progress"></progress>
+  <p>Start with 5 skill points. Each achievement adds <b>+1</b> to every future run.</p>
+  <div class="filters">
+   <select id="groupFilter" aria-label="Achievement category"><option value="">All categories</option></select>
+   <select id="statusFilter" aria-label="Achievement status"><option value="all">All goals</option><option value="next">Closest first</option><option value="earned">Unlocked</option><option value="recent">This run</option><option value="locked">Locked</option></select>
+  </div>
+ </div>
+ <div id="goals"></div>
+</dialog>
+<dialog id="guide">
+ <h2>How to Play</h2>
+ <p>Spend your <em id="guidePoints">5 skill points</em> before entering the spinning portal. Destroy all bases and drones to open the next portal.</p>
+ <div class="guideRow"><canvas data-art="Player"></canvas><span class="desktop">Move with <em>WASD</em> or the arrow keys. Aim with the mouse and hold to fire.</span><span class="mobile">Drag anywhere on the <em>left half</em> to move. Drag on the <em>right half</em> to aim and fire. Each stick starts under your thumb.</span></div>
+ <div class="guideRow"><canvas data-art="CritterBase"></canvas><span>Bases spawn drones until destroyed. Avoid contact with machines and their attacks.</span></div>
+ <div class="guideRow"><canvas data-art="SkillPoint"></canvas><span>Earn two points per level. Open Skills <span class="desktop">with K or Enter </span>to upgrade or restore life.</span></div>
+ <div class="guideRow"><canvas data-art="LaserIcon"></canvas><span>Unlock active skills in the tree. <span class="desktop">Select with 1–5 and use Space, or press the letter on the icon.</span><span class="mobile">Tap a skill icon to use it in your aim direction.</span></span></div>
+ <p>Achievements give you <em>+1 starting skill point</em> each. Your run and unlocks save automatically in this browser. Continue after leaving, or start a fresh run after death with all your bonuses.</p>
+ <button class="primary" id="back">Back</button>
+</dialog>
+<dialog id="pauseMenu">
+ <h2>Paused</h2>
+ <p id="saveInfo"></p>
+ <button class="primary" id="resume">Resume</button>
+ <button id="openSkills">Skill Tree</button>
+ <button class="showMedals">Achievements</button>
+ <button class="toggleAudio">Sound</button>
+ <button class="home" id="saveExit">Save &amp; Exit</button>
+</dialog>
+<dialog id="tree">
+ <div class="treehead"><h2>Skill Tree</h2><strong id="sp"></strong><button id="buildList" aria-label="Build achievements" title="Build achievements"><svg><use href="#medal"/></svg></button><button aria-label="Resume game" id="closeSkills"><svg><use href="#close"/></svg></button></div>
+ <div id="stats"></div>
+ <div id="branchTabs"></div>
+ <div id="branches"></div>
+ <div class="info"><div><strong id="skillName"></strong><p id="description"></p></div><button id="upgrade">Upgrade</button></div>
+ <div class="treefoot"><button id="heal"></button><button id="undo">Undo</button><button id="done" class="primary">Resume</button></div>
+</dialog>
+<dialog id="over">
+ <h2>Game Over</h2>
+ <p id="summary"></p>
+ <strong id="finalScore"></strong>
+ <button class="showMedals" id="recap"></button>
+ <div id="categories"><button>Damage</button><button>Kills</button><button>Bases</button></div>
+ <div id="report"></div>
+ <div class="treefoot"><button class="home">Main Menu</button><button id="again" class="primary">Play Again</button></div>
+</dialog>
 </body>
 </html>
