@@ -143,21 +143,21 @@ const descriptions = {
  Laser:'Fire a piercing beam for 100 plus five times your damage. Higher ranks reduce the cooldown.',
  Shards:'Your laser scatters 30 energy shards plus 10 per rank.',
  SentryGun:'Deploy a sentry where you stand. Each rank increases its firing speed.',
- SniperShot:'The sentry also fires a precise shot for five times your damage.',
- Crossfire:'Your sentry fires a second beam when you use Laser.',
+ SniperShot:'Your sentry fires a precise shot for 5× damage. Higher ranks fire faster.',
+ Crossfire:'When you use Laser, your sentry fires a beam for (100 + your damage) per rank.',
  PlasmaGrenade:'Your sentry launches an explosive plasma orb. Higher ranks speed up the cycle.',
- TrinityBomb:'Add three bursts of fragments when plasma explodes.',
+ TrinityBomb:'Plasma releases three bursts of 4 fragments per rank. Each fragment deals 10 damage.',
  FireRate:'Add 0.5 bursts per second and 1 movement speed per rank.',
  Criticals:'Each rank adds a 3% chance of quadruple damage against drones.',
- Frenzy:'Boost your speed, damage and firing rate for five seconds. Other skills recharge twice as fast.',
+ Frenzy:'Boost speed, damage, burst and fire rate for 5s. Other active skills recharge twice as fast. Cooldown drops 3s per rank.',
  UnbreakableWill:'During Frenzy, protect up to 10% of your life per rank.',
  Teleport:'Jump to the reticle. Each rank shortens the cooldown by half a second.',
- Backfire:'Release a backward burst of shots after teleporting.',
+ Backfire:'Fire 10 shots plus 5 per rank behind you after teleporting.',
  Guardian:'A friendly drone joins you and fires automatically. Higher ranks increase its firing rate.',
- ElectricZone:'Create an electric link between you and your guardian that damages passing enemies.',
- HighVoltage:'Increase the damage and width of your electric link.',
- GravityWell:'Your guardian periodically creates a vortex that draws in drones and detonates.',
- Ruin:'The vortex also damages nearby bases when it collapses.',
+ ElectricZone:'The link to your guardian deals 1 damage per rank every 0.2s to enemies it touches.',
+ HighVoltage:'Each rank widens the link and adds another 100% of its base damage.',
+ GravityWell:'Your guardian creates wells near bases. They pull in drones and deal 25 plus 25 per rank after 3.2s.',
+ Ruin:'Each collapsing Gravity Well deals 50 damage per rank to nearby bases.',
  Burst:'Gain 5 maximum life per rank. Every two ranks add a shot to each burst.',
  SplitterShells:'Each rank adds a 4% chance of splitting a hit into two shots.',
  Siege:'Deal 5% more damage to bases per rank and release a burst when they fall.',
@@ -165,8 +165,8 @@ const descriptions = {
  Shockwave:'Release a ring of 40 shots plus 10 per rank. Each rank cuts the cooldown by a second.',
  Knockback:'Push drones away with Shockwave and deal 5 extra damage per rank.',
  PhaseShield:'Block one hit. Your shield regenerates in 9 seconds minus 1 per rank.',
- PhotonCollapse:'When your shield breaks it releases a ring of shots.',
- VoidShift:'Stay invulnerable for four seconds after losing your shield.',
+ PhotonCollapse:'A broken shield fires 12 shots plus 3 per Siege rank. Each extra Photon Collapse rank adds 6 shots.',
+ VoidShift:'When your shield breaks, stay invulnerable for 1 second per rank.',
  CrystalArmor:'Take 1 less damage per rank, down to a minimum of 1.',
  Nanobots:'Repair one thirtieth of your maximum life per rank when a portal opens.'
 };
@@ -249,6 +249,8 @@ function segmentDistance(p,a,b){
   const t=clamp(((p.x-a.x)*u+(p.y-a.y)*v)/(u*u+v*v||1),0,1);
   return hypot(p.x-a.x-u*t,p.y-a.y-v*t);
 }
+// Guard Bots keep a reference to their assigned base in the same save field.
+const isBase=e=>e.base===true;
 const portal={x:300,y:235};
 const regular=['Critter','Seeker','PatrolBot','BurrowDrone','GuardBot','Enforcer','StaticFieldBot','Splitter'];
 const rates=[40,80,105,180,95,100,175,140,75,140];
@@ -373,8 +375,8 @@ class Arena {
       recordProgress(this,'block');
       this.shieldDelay=(9-s.PhaseShield)*25;this.sound(38);
       this.effect('wave',p,38);
-      if(s.PhotonCollapse)this.siege(p);
-      if(s.VoidShift)this.phase=100;
+      if(s.PhotonCollapse)this.siege(p,6*(s.PhotonCollapse-1));
+      this.phase=s.VoidShift*FPS;
       return;
     }
     const floorHP=this.frenzy?min(p.hp,ceil(this.maxHP*s.UnbreakableWill/10)):0;
@@ -390,13 +392,13 @@ class Arena {
     this.units=this.units.filter(e=>e.hp>0);
     this.bases=this.bases.filter(e=>e.hp>0);
     for(const e of removed){
-      const key=e.name==='Node'?'Splitter':e.name, record=e.base?this.destroyed:this.kills;
+      const key=e.name==='Node'?'Splitter':e.name, base=isBase(e),record=base?this.destroyed:this.kills;
       record[key]=(record[key]||0)+1;
       this.score+=e.score;this.xp+=e.xp;
       enemyDefeated(this,e);
-      this.effect(e.base?'BaseDeath':e.name==='OmegaCore'?'OmegaExplode':'Small Death',e,e.plus?3:1.7);
-      this.sound(e.base?7:3);
-      if(e.base){
+      this.effect(base?'BaseDeath':e.name==='OmegaCore'?'OmegaExplode':'Small Death',e,e.plus?3:1.7);
+      this.sound(base?7:3);
+      if(base){
         const hp=round(100*this.hero.hp/this.maxHP);
         const item=roll()<.04+.001*(100-hp)?'Heart':roll()<.0004*hp+.02?'SkillPoint':null;
         if(item)this.items.push({x:e.x,y:e.y,name:item,life:item==='Heart'?850:1100});
@@ -419,7 +421,10 @@ class Arena {
       stageCleared(this);
       this.portalAge=0;this.sound(26);this.sentry=null;
       this.nests=[];this.mines=[];
-      this.hero.hp=min(this.maxHP,this.hero.hp+floor(this.maxHP*this.s.Nanobots/30));
+      if(this.s.Nanobots && this.hero.hp<this.maxHP){
+        this.hero.hp=min(this.maxHP,this.hero.hp+floor(this.maxHP*this.s.Nanobots/30));
+        this.effect('Nanobots',this.hero,2,25);
+      }
     }
   }
   shot(p,a,damage,sprite='Bullet1',speed=9.5+this.speed*.2,extra={}){
@@ -428,7 +433,7 @@ class Arena {
   fan(p,a,count,damage,sprite,spread=TAU,speed=9){
     for(let i=0;i<count;i++)this.shot(p,a+spread*(i/count-.5),damage,sprite,speed);
   }
-  siege(p){this.effect('wave',p,45);this.fan(p,roll(TAU),12+3*this.s.Siege,ceil(this.damage/2)+5,'Bullet3')}
+  siege(p,extra=0){this.effect('wave',p,45);this.fan(p,roll(TAU),12+3*this.s.Siege+extra,ceil(this.damage/2)+5,'Bullet3')}
   beam(p,target,damage){
     const a=angle(p,target),end=offset(p,a,820);
     this.effect('beam',p,1,12,a);
@@ -487,8 +492,11 @@ class Arena {
       if(targets.length && g.t%(round(50/(3+s.Guardian))+1)===0){
         for(let i=0;i<2;i++)this.shot(g,g.a+roll(.15)-.075,5,'Bullet6');
       }
-      if(s.ElectricZone && g.t%5===0){
-        for(const u of this.units)if(segmentDistance(u,g,p)<u.r+2+s.HighVoltage)u.hp-=s.ElectricZone*(1+s.HighVoltage);
+      // Check crossings every frame, with a separate hit interval for each target.
+      if(s.ElectricZone)for(const u of this.units){
+        if(u.nextZap>g.t || segmentDistance(u,g,p)>=u.r+2+s.HighVoltage)continue;
+        u.hp-=s.ElectricZone*(1+s.HighVoltage);
+        u.nextZap=g.t+5;u.hit=3;
       }
     }
     this.wells=this.wells.filter(w=>{
@@ -498,7 +506,9 @@ class Arena {
         if(w.t===80)u.hp-=25+25*s.GravityWell;
       }
       if(w.t<80)return true;
-      for(const b of this.bases)if(dist(w,b)<100)b.hp-=50*s.Ruin;
+      if(s.Ruin)for(const b of this.bases)if(dist(w,b)<100){
+        b.hp-=50*s.Ruin;b.hit=4;
+      }
       this.effect('GravExplode',w,4);this.sound(36);return false;
     });
     if(!targets.length)return;
@@ -542,15 +552,15 @@ class Arena {
             if(s.TrinityBomb)for(let i=0;i<3;i++)this.fan(b,i*TAU/3,4*s.TrinityBomb,10,'Bullet2',.7);
             continue;
           }
-          const crit=!e.base&&roll(100)<3*s.Criticals;
-          e.hp-=b.damage*(e.base?1+s.Siege/20:crit?4:1);
+          const base=isBase(e),crit=!base&&roll(100)<3*s.Criticals;
+          e.hp-=b.damage*(base?1+s.Siege/20:crit?4:1);
           if(crit){recordProgress(this,'crit');this.effect('Crit',b,2)}
           e.hit=3;
-          if(!e.base&&b.sprite==='Bullet1'&&roll(25)<s.SplitterShells){
+          if(!base&&b.sprite==='Bullet1'&&roll(25)<s.SplitterShells){
             recordProgress(this,'split');
             for(const dir of [-1,1])this.shot(e,b.a+dir*25*RAD,this.damage,'Bullet2',12,{last:e});
           }
-          if(e.base||roll(20)>=s.Pierce)continue;
+          if(base||roll(20)>=s.Pierce)continue;
           recordProgress(this,'pierce');
           b.last=e;
         }
@@ -684,11 +694,17 @@ class Arena {
     if(this.phase)this.phase--;
     if(this.flash)this.flash--;
     if(this.shieldDelay)this.shieldDelay--;
-    if(this.frenzy){this.frenzy--;this.homing--}
-    for(const k of activeSkills)this.cd[k]=this.portalAge>=0?0:max(0,this.cd[k]-(this.frenzy?2:1));
+    if(this.frenzy)this.homing--;
+    for(const k of activeSkills){
+      const rate=this.frenzy&&k!=='Frenzy'?2:1;
+      this.cd[k]=this.portalAge>=0?0:max(0,this.cd[k]-rate);
+    }
+    // Carry fractional frames across bursts. Idling can bank only one burst.
+    const interval=FPS/(3+s.FireRate/2+(this.frenzy?3:0));
     this.delay++;
-    if(input.shoot && this.delay>round(25/(3+s.FireRate/2+(this.frenzy?3:0)))){
-      this.fired=true;this.delay=0;this.sound(10+floor(roll(3)));
+    if(input.shoot && this.delay>=interval-1e-9){
+      this.delay=this.delay>=interval+1?0:max(0,this.delay-interval);
+      this.fired=true;this.sound(10+floor(roll(3)));
       const burst=3+s.Burst/2+(this.frenzy?3:0);
       const count=floor(burst+roll());
       for(let i=0;i<count;i++){
@@ -702,6 +718,7 @@ class Arena {
     p.x+=p.vx;p.y+=p.vy;bound(p);
     if(this.portalAge>=0&&++this.portalAge>35&&dist(p,portal)<30)this.startStage();
     this.allies();this.enemies();this.moveShots();this.reap();
+    if(this.frenzy)this.frenzy--;
     this.items=this.items.filter(item=>{
       if(dist(item,p)<15){
         if(item.name==='Heart'){recordProgress(this,'hearts',++this.hearts,true);p.hp=min(this.maxHP,p.hp+5);this.sound(9);this.effect('Heal',p,2)}

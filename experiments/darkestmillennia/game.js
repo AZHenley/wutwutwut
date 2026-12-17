@@ -109,7 +109,10 @@ function draw(g){
   for(const w of g.wells)sprite(ctx,'GravCore',w.x,w.y,-t*.1);
   for(const i of g.items)sprite(ctx,i.name,i.x,i.y,0,1.3+.18*sin(t*.2));
   for(const b of g.shots)sprite(ctx,b.sprite,b.x,b.y,b.a+TAU/4,scale);
-  if(g.guardian&&g.s.ElectricZone)line(p,g.guardian,'#75edff',1+sin(t)*.5);
+  if(g.guardian&&g.s.ElectricZone){
+    line(p,g.guardian,'#39caff45',4+2*g.s.HighVoltage);
+    line(p,g.guardian,'#a4faff',1+g.s.HighVoltage*.5+sin(t)*.5);
+  }
   if(g.guardian)sprite(ctx,'Guardian',g.guardian.x,g.guardian.y,g.guardian.a+TAU/4);
   if(g.sentry)sprite(ctx,'SentryGun',g.sentry.x,g.sentry.y,g.sentry.a+TAU/4);
   ctx.globalAlpha=g.dead?max(0,1-g.deathAge/20):g.phase ? .55+.2*sin(t) : 1;

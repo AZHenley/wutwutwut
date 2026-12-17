@@ -131,7 +131,7 @@ function recordProgress(g,key,value=1,highest=false){
 }
 
 function enemyDefeated(g,e){
-  if(e.base){
+  if(isBase(e)){
     recordProgress(g,'bases');
     if(e.name==='Cannon')recordProgress(g,'cannons');
     if(g.s.Siege)recordProgress(g,'siege');

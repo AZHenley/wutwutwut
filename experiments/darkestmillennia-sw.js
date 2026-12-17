@@ -1,5 +1,5 @@
 const prefix='millennia:'+self.registration.scope+':';
-const version=prefix+'521bc194fac146';
+const version=prefix+'1083a524958e64';
 const files=[
   "darkestmillennia.html",
   "darkestmillennia/achievements.js",
